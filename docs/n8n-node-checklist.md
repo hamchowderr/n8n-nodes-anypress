@@ -42,7 +42,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | B9 | No unresolved template placeholders. | lint `no-template-placeholders` | lint | ✅ |
 | B10 | Non-empty `description`, valid `version`, `author` with name and email, `homepage` URL, non-empty `files` (`["dist"]`). | lint `valid-description`, `require-version`, `valid-author`, `require-homepage`, `require-files-array` | lint | ✅ |
 | B11 | `license` is `MIT`. | verification-guidelines | review | ✅ |
-| B12 | `repository.url` is the public GitHub repo, and the npm author matches the repo owner. | verification-guidelines | review | ⬜ anypress-sts; 0.1.1 points at otaku-solutions/anypress-api, and this repo is private today |
+| B12 | `repository.url` is the public GitHub repo, and the npm author matches the repo owner. | verification-guidelines | review | ⬜ `repository.url` now points here; the repo has to go public before submission |
 
 ## C. Node description (base file)
 
@@ -147,7 +147,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 
 | # | Requirement | Source | Check | AnyPress |
 |---|---|---|---|---|
-| I1 | README with: what the node does, install steps, the operations list, credential setup (all auth details), compatibility (minimum n8n version), usage examples / example workflows, links to the service's API docs. | verification-guidelines, submit-community-nodes | review | ⬜ anypress-sts: minimum n8n version missing, links into the old repo |
+| I1 | README with: what the node does, install steps, the operations list, credential setup (all auth details), compatibility (minimum n8n version), usage examples / example workflows, links to the service's API docs. | verification-guidelines, submit-community-nodes | review | ✅ compatibility, development and absolute links added |
 | I2 | CHANGELOG.md updated whenever the version changes (the release command writes it). | AGENTS.md | review | ✅ |
 | I3 | The codex `resources` and credential `documentationUrl` point at real pages. | codex-files | test | ✅ |
 
@@ -157,7 +157,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 |---|---|---|---|---|
 | J1 | Published only from GitHub Actions (`publish.yml` from the template) with an npm provenance statement. Release by running `npm run release` locally on main (bumps, tags, pushes); the tag runs the workflow. Never `npm publish` from a laptop. Required for every community node since 2026-05-01. | verification-guidelines, submit-community-nodes, using-the-n8n-node-tool | review | ⬜ 0.1.1 came from waas-provisioning-api's workflow |
 | J2 | npm Trusted Publishing set up for the package (owner, repo, workflow file `publish.yml`), or an `NPM_TOKEN` granular token as fallback. | submit-community-nodes | review | ⬜ move Trusted Publishing to this repo (needs Chowderr on npmjs.com) |
-| J3 | Repo public, URL matches npm `repository`, npm author matches the repo owner, link works. | verification-guidelines | review | ⬜ |
+| J3 | Repo public, URL matches npm `repository`, npm author matches the repo owner, link works. | verification-guidelines | review | ⬜ repo is private |
 | J4 | Submitted through the Creator Portal (https://creators.n8n.io/nodes). Review takes up to four weeks. n8n can reject nodes that compete with its paid features. | submit-community-nodes | review | ⬜ |
 
 ## K. AnyPress rules (ours)

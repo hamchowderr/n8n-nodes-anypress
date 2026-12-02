@@ -9,6 +9,10 @@ n8n nodes for [AnyPress](https://anypress.io): create a client's WordPress site 
 
 In n8n, open **Settings**, **Community nodes**, **Install**, and enter `n8n-nodes-anypress`. See n8n's [community nodes guide](https://docs.n8n.io/integrations/community-nodes/installation/) for self-hosted installs.
 
+## Compatibility
+
+Needs n8n 2.46.1 or later (the oldest version these nodes are tested on). Works on n8n Cloud and self-hosted n8n.
+
 ## Credentials
 
 Add an **AnyPress API** credential:
@@ -58,9 +62,19 @@ A site with no server of its own (a site builder, a static site) can still keep 
 4. Set `metadata.plan` (for example `Pro`) on your Stripe Checkout Sessions and subscriptions, and the plan's name becomes a tag.
 5. Activate the workflow.
 
-Subscription events and disputes carry no email, so the workflow looks up the customer or the charge in Stripe first. A Stripe customer who was deleted has no email any more, and that run fails with a plain reason. Stripe doesn't promise to send events in order, so the workflow keeps when each contact's tags last changed, and a late event leaves alone any tag a newer one already changed (its other tags still change). Without this, a late "paid" could undo a cancel. Two limits: events created in the same second can't be told apart, so both apply in the order they arrive; and n8n saves the workflow's stored times as a whole when a run finishes, so runs that overlap can cross or lose each other's times. For a busy app, keep the times in your own database with the [TypeScript SDK](../../sdk/typescript/README.md#back-office-payments-from-your-own-app) instead. A run also fails when FluentCRM doesn't take an update, for example when the address is wrong. Failed runs show in **Executions**, and in your error workflow if you have one.
+Subscription events and disputes carry no email, so the workflow looks up the customer or the charge in Stripe first. A Stripe customer who was deleted has no email any more, and that run fails with a plain reason. Stripe doesn't promise to send events in order, so the workflow keeps when each contact's tags last changed, and a late event leaves alone any tag a newer one already changed (its other tags still change). Without this, a late "paid" could undo a cancel. Two limits: events created in the same second can't be told apart, so both apply in the order they arrive; and n8n saves the workflow's stored times as a whole when a run finishes, so runs that overlap can cross or lose each other's times. For a busy app, keep the times in your own database with the [TypeScript SDK](https://github.com/hamchowderr/waas-provisioning-api/blob/main/sdk/typescript/README.md#back-office-payments-from-your-own-app) instead. A run also fails when FluentCRM doesn't take an update, for example when the address is wrong. Failed runs show in **Executions**, and in your error workflow if you have one.
 
-n8n's Stripe Trigger can't pick `checkout.session.async_payment_succeeded` (a bank debit that clears days later) or `checkout.session.expired` (a checkout left unfinished, tagged Checkout Abandoned). To use them, pick `*` (every event) in the trigger's events. The workflow handles both and ignores every other event. If your app has its own server, the [TypeScript SDK](../../sdk/typescript/README.md#back-office-payments-from-your-own-app) does the same job in code.
+n8n's Stripe Trigger can't pick `checkout.session.async_payment_succeeded` (a bank debit that clears days later) or `checkout.session.expired` (a checkout left unfinished, tagged Checkout Abandoned). To use them, pick `*` (every event) in the trigger's events. The workflow handles both and ignores every other event. If your app has its own server, the [TypeScript SDK](https://github.com/hamchowderr/waas-provisioning-api/blob/main/sdk/typescript/README.md#back-office-payments-from-your-own-app) does the same job in code.
+
+## Development
+
+```sh
+npm install
+npm run dev     # n8n with these nodes, hot reload
+npm run build && npm run lint && npm test
+```
+
+Project rules are in `CLAUDE.md` and `.claude/rules/`, and n8n's requirement list with this package's status is in [docs/n8n-node-checklist.md](docs/n8n-node-checklist.md). Version 0.1.1 was built in [waas-provisioning-api](https://github.com/hamchowderr/waas-provisioning-api/tree/main/integrations/n8n); workflows made with it keep working.
 
 ## Help
 
