@@ -77,12 +77,12 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | D10 | Get Many has `Return All` (boolean) and `Limit` (shown when Return All is off, `maxResults`), handles pagination, and outputs one item per record. Sorting, if offered, sits in its own collection below "Options". | `.agents/nodes.md`, ux-guidelines | test | ➖ no Get Many yet |
 | D11 | Responses with more than 10 fields get `Simplify` (boolean), description exactly "Whether to return a simplified version of the response instead of the raw data", at most 10 fields, most used first, flattened. | ux-guidelines, node-ui-design | test | ➖ a site has fewer than 20 fields; revisit with Get Many |
 | D12 | AI tools (`usableAsTool`) with large outputs: an `Output` option (Simplified, Raw, Selected fields, always including the ID) is recommended. | ux-guidelines | review | ➖ |
-| D13 | Delete returns a single item `{ "deleted": true }`. | ux-guidelines | test | ⬜ anypress-brq: 0.1.1 returns `{ deleted: true, <findBy>: value }`; keep the extra key for compatibility |
+| D13 | Delete returns a single item `{ "deleted": true }`. | ux-guidelines | test | ✅ `{ deleted: true }` plus the reference or ID used, as in 0.1.1 |
 | D14 | Dates accept any ISO 8601 string and are converted to the format the service needs. | node-ui-design | test | ➖ |
 | D15 | Boolean operators: offer all-AND or all-OR choices, not mixed. | node-ui-design | review | ➖ |
 | D16 | Binary fields are named "Input Data Field Name" / "Output Data Field Name". | node-ui-design | review | ➖ |
 | D17 | Trigger event parameter is named "Trigger On" with no tooltip. | node-ui-design | test | ⬜ trigger parameter is "Events" (0.1.1 name `events`); keep the name, change only the display name if at all |
-| D18 | Validate input before sending where possible (email format, required IDs). | node-ui-design | test | ⬜ anypress-brq |
+| D18 | Validate input before sending where possible (email format, required IDs). | node-ui-design | test | ✅ empty name, reference or ID and a malformed email are refused before any call |
 
 ## E. Copy (all user-visible text)
 
@@ -91,7 +91,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | E1 | Title Case: node name, parameter display names, dropdown option names, subtitle. Sentence case: actions, descriptions, tooltips, hints, option descriptions. | ux-guidelines, node-ui-design | test | ✅ |
 | E2 | Tooltips and info boxes: no full stop for one sentence, full stops when more than one. | node-ui-design | review | ✅ |
 | E3 | Booleans start with "Whether". | ux-guidelines | test | ✅ |
-| E4 | Placeholders start with "e.g." and use n8n's sample values (`e.g. nathan@example.com`, `e.g. Nathan`, `e.g. Smith`). | ux-guidelines | test | ⬜ anypress-brq: placeholders lack "e.g." |
+| E4 | Placeholders start with "e.g." and use n8n's sample values (`e.g. nathan@example.com`, `e.g. Nathan`, `e.g. Smith`). | ux-guidelines | test | ✅ |
 | E5 | Refer to other parameters in 'single quotes'. | ux-guidelines | review | ✅ |
 | E6 | The service's UI terms, not API terms ("Contact", not "Subscriber"; "Automation", not "Funnel"). No jargon ("field", not "key"). One term per concept. | ux-guidelines, node-ui-design | review | ✅ site, storefront (not tenant, product) |
 | E7 | ID pickers without a Resource Locator are named "<Record> Name or ID" with the tooltip "Choose from the list, or specify an ID using an expression". | node-ui-design | review | ✅ "Storefront Name or ID" |
@@ -165,7 +165,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | # | Requirement | Source | Check | AnyPress |
 |---|---|---|---|---|
 | K1 | 0.1.1 workflows keep working: node, credential, parameter and option names, defaults and the trigger's static data keys never change. | `.claude/rules/compatibility.md` | test | ✅ `test/compatibility.test.ts` |
-| K2 | Storefront keys and partner keys both work: partner keys send `productId` on every site and webhook call; the storefront list falls back to "This Key's Own Storefront" on 403. | `.claude/rules/anypress-api.md` | test | ⬜ anypress-brq |
+| K2 | Storefront keys and partner keys both work: partner keys send `productId` on every site and webhook call; the storefront list falls back to "This Key's Own Storefront" on 403. | `.claude/rules/anypress-api.md` | test | ✅ `test/node.test.ts`, `test/transport.test.ts` |
 | K3 | One request helper and one error mapper in `nodes/AnyPress/shared/`, shared by both nodes. | FluentCRM template | test | ✅ `nodes/AnyPress/shared/` |
 | K4 | Webhook signatures checked with Standard Webhooks rules before anything is emitted. | `docs/research/anypress-api.md` | test | ⬜ anypress-yp8 |
 

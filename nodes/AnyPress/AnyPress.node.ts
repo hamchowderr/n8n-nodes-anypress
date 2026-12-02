@@ -86,7 +86,7 @@ export class AnyPress implements INodeType {
 				type: 'string',
 				required: true,
 				default: '',
-				placeholder: 'Rose and Fern',
+				placeholder: 'e.g. Rose and Fern',
 				description:
 					'Up to 30 characters, starting and ending with a letter or number. The free address is made from it, for example rose-and-fern.anypress.site.',
 				displayOptions: { show: { resource: ['site'], operation: ['create'] } },
@@ -96,7 +96,7 @@ export class AnyPress implements INodeType {
 				name: 'externalId',
 				type: 'string',
 				default: '',
-				placeholder: 'order-1042',
+				placeholder: 'e.g. order-1042',
 				description:
 					'Your own ID for the site, such as the order, deal or form entry number. Letters, numbers and dashes only. Sending the same create again answers with the site already made, so a retry never builds a second one. Left empty, AnyPress makes one.',
 				displayOptions: { show: { resource: ['site'], operation: ['create'] } },
@@ -106,7 +106,7 @@ export class AnyPress implements INodeType {
 				name: 'email',
 				type: 'string',
 				required: true,
-				placeholder: 'name@email.com',
+				placeholder: 'e.g. nathan@example.com',
 				default: '',
 				description: 'Makes a WordPress login for your client with this email. Every site needs one.',
 				displayOptions: { show: { resource: ['site'], operation: ['create'] } },
@@ -153,7 +153,7 @@ export class AnyPress implements INodeType {
 						name: 'customDomainName',
 						type: 'string',
 						default: '',
-						placeholder: 'roseandfern.com',
+						placeholder: 'e.g. roseandfern.com',
 						description: "The client's own domain, if they have one. It can be added later instead.",
 					},
 					{
@@ -261,14 +261,23 @@ export class AnyPress implements INodeType {
 					const value = (
 						this.getNodeParameter(findBy === 'externalId' ? 'ref' : 'siteId', i) as string
 					).trim();
+					if (!value) {
+						const field = findBy === 'externalId' ? 'Your Reference' : 'Site ID';
+						throw new NodeOperationError(this.getNode(), `'${field}' is empty [item ${i}]`, {
+							itemIndex: i,
+							description: `Enter the site's ${findBy === 'externalId' ? 'reference' : 'ID'}, or map it from an earlier node.`,
+						});
+					}
 					const ref = { ...storefront, [findBy]: value };
 					const context = { itemIndex: i };
 
 					if (operation === 'get') {
 						const tenant = await getSite.call(this, ref, i);
 						if (!tenant) {
-							throw new NodeOperationError(this.getNode(), `No site found with ${findBy} "${value}"`, {
+							const label = findBy === 'externalId' ? 'reference' : 'site ID';
+							throw new NodeOperationError(this.getNode(), `No site has the ${label} "${value}" [item ${i}]`, {
 								itemIndex: i,
+								description: "Check 'Find Site By' and the value, and the storefront if you use a partner key. A deleted site isn't found.",
 							});
 						}
 						result = withUrl(tenant);
@@ -349,6 +358,18 @@ async function createSite(this: IExecuteFunctions, i: number, storefront: IDataO
 	};
 
 	const body: IDataObject = { name: (this.getNodeParameter('name', i) as string).trim() };
+	if (!body.name) {
+		throw new NodeOperationError(this.getNode(), `'Site Name' is empty [item ${i}]`, {
+			itemIndex: i,
+			description: 'Enter a name of up to 30 letters, numbers and spaces.',
+		});
+	}
+	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+		throw new NodeOperationError(this.getNode(), `'Client Email' isn't an email address [item ${i}]`, {
+			itemIndex: i,
+			description: `"${email}" was given. Enter the client's email, for example nathan@example.com.`,
+		});
+	}
 	if (externalId) body.externalId = externalId;
 	if (email) {
 		body.wordPressUserEmail = email;
