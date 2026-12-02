@@ -129,7 +129,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | G9 | Error message says what happened, names the parameter's display name and `[item N]`; description says how to fix it. Neither uses "error", "problem", "failure" or "mistake". Only the main message in the red title, the rest in details. | ux-guidelines, node-ui-design | test | ✅ `test/errors.test.ts` |
 | G10 | Declare a failure cause only when the response proves it: `credential-invalid` (401), `rate-limited` (429), `configuration-invalid` (route/record no longer exists or not allowed), `temporarily-unavailable` (5xx). Node states the cause, never what to do. Needs n8n 3.37 to take effect; older versions ignore it. | error-handling | test | ✅ |
 | G11 | `continueOnFail()` honoured in programmatic loops. | programmatic-style-execute-method, error-handling | test | ✅ |
-| G12 | Webhook triggers implement `checkExists`, `create`, `delete`, and never swallow errors in them. | lint `webhook-lifecycle-complete`, `no-silent-error-swallowing` | lint | ⬜ anypress-yp8: `delete` returns false on any API answer |
+| G12 | Webhook triggers implement `checkExists`, `create`, `delete`, and never swallow errors in them. | lint `webhook-lifecycle-complete`, `no-silent-error-swallowing` | lint | ✅ only a 404 on a gone endpoint counts as removed; `test/trigger.test.ts` |
 | G13 | No leftover backup, editor or test files under `nodes/` or `credentials/`. Tests live in top-level `test/`. | lint `no-dead-files`, ours | lint | ✅ |
 
 ## H. Testing
@@ -140,7 +140,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | H2 | `npm run build` clean. | using-the-n8n-node-tool | CI | ✅ |
 | H3 | Node runs in a real n8n with `npm run dev` (container from n8n 3.0; Docker or Podman, or `--external-n8n`). Restart `dev` after changing a description. | run-your-node-locally, troubleshooting | review | ⬜ needs Chowderr's machine and a test storefront |
 | H4 | `npx @n8n/scan-community-package n8n-nodes-<name>` passes (runs against the published npm package). | verification-guidelines | scan | ✅ 0.1.1 is on npm; rerun before release |
-| H5 | Unit tests (ours): every operation's method, URL, query and body keys match the vendor OpenAPI; every custom preSend/postReceive/pagination/listSearch/poll function; the error mapper per status. | ours | test | ⬜ anypress-0dv, anypress-aeg, anypress-brq, anypress-yp8 |
+| H5 | Unit tests (ours): every operation's method, URL, query and body keys match the vendor OpenAPI; every custom preSend/postReceive/pagination/listSearch/poll function; the error mapper per status. | ours | test | ✅ 60 tests: compatibility, errors, transport, node, trigger, signatures |
 | H6 | End-to-end (ours): the built node executed by n8n's own routing engine against a mock FluentCRM server. | ours | review | ➖ |
 
 ## I. Documentation
@@ -167,5 +167,5 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | K1 | 0.1.1 workflows keep working: node, credential, parameter and option names, defaults and the trigger's static data keys never change. | `.claude/rules/compatibility.md` | test | ✅ `test/compatibility.test.ts` |
 | K2 | Storefront keys and partner keys both work: partner keys send `productId` on every site and webhook call; the storefront list falls back to "This Key's Own Storefront" on 403. | `.claude/rules/anypress-api.md` | test | ✅ `test/node.test.ts`, `test/transport.test.ts` |
 | K3 | One request helper and one error mapper in `nodes/AnyPress/shared/`, shared by both nodes. | FluentCRM template | test | ✅ `nodes/AnyPress/shared/` |
-| K4 | Webhook signatures checked with Standard Webhooks rules before anything is emitted. | `docs/research/anypress-api.md` | test | ⬜ anypress-yp8 |
+| K4 | Webhook signatures checked with Standard Webhooks rules before anything is emitted. | `docs/research/anypress-api.md` | test | ✅ `test/signature.test.ts`, `test/trigger.test.ts` |
 

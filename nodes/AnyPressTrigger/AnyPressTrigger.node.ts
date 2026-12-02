@@ -1,6 +1,7 @@
 import {
 	NodeApiError,
 	NodeConnectionTypes,
+	NodeOperationError,
 	type IDataObject,
 	type IHookFunctions,
 	type INodeType,
@@ -73,19 +74,21 @@ export class AnyPressTrigger implements INodeType {
 				const data = this.getWorkflowStaticData('node') as StaticData;
 				if (!data.webhookId) return false;
 				const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
+				let endpoint: IDataObject | undefined;
 				try {
-					const endpoint = (await anyPressApiRequest.call(
+					endpoint = (await anyPressApiRequest.call(
 						this,
 						'GET',
 						`/v1/webhooks/${encodeURIComponent(data.webhookId)}`,
 						storefront,
 					)) as IDataObject;
-					if (endpoint.url === this.getNodeWebhookUrl('default') && data.webhookSecret) return true;
 				} catch (error) {
-					if (httpCodeOf(error) !== '404') {
-						throw new NodeApiError(this.getNode(), error as JsonObject);
-					}
+					if (httpCodeOf(error) !== '404') throw asApiError(this, error);
 				}
+				if (endpoint && data.webhookSecret && matches(endpoint, this)) return true;
+				// Out of date (another URL, other events, or no secret kept): remove it, so it neither
+				// keeps sending nor counts toward the storefront's 10 endpoints, and let create() make a new one.
+				if (endpoint) await removeEndpoint(this, data.webhookId, storefront);
 				delete data.webhookId;
 				delete data.webhookSecret;
 				return false;
@@ -100,11 +103,16 @@ export class AnyPressTrigger implements INodeType {
 						description: `n8n: ${this.getWorkflow().name ?? 'workflow'}`.slice(0, 200),
 						eventTypes,
 					})) as IDataObject;
+					if (typeof endpoint.id !== 'string' || typeof endpoint.secret !== 'string') {
+						throw new NodeOperationError(this.getNode(), "AnyPress didn't return the webhook's ID and secret", {
+							description: 'Turn the workflow off and on again. If it keeps happening, write to support@anypress.io.',
+						});
+					}
 					const data = this.getWorkflowStaticData('node') as StaticData;
-					data.webhookId = endpoint.id as string;
-					data.webhookSecret = endpoint.secret as string;
+					data.webhookId = endpoint.id;
+					data.webhookSecret = endpoint.secret;
 				} catch (error) {
-					throw new NodeApiError(this.getNode(), error as JsonObject);
+					throw asApiError(this, error);
 				}
 				return true;
 			},
@@ -113,17 +121,7 @@ export class AnyPressTrigger implements INodeType {
 				const data = this.getWorkflowStaticData('node') as StaticData;
 				if (data.webhookId) {
 					const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
-					try {
-						await anyPressApiRequest.call(
-							this,
-							'DELETE',
-							`/v1/webhooks/${encodeURIComponent(data.webhookId)}`,
-							storefront,
-						);
-					} catch (error) {
-						// Already gone (removed on the dashboard, say) is what we wanted.
-						if (httpCodeOf(error) !== '404') return false;
-					}
+					await removeEndpoint(this, data.webhookId, storefront);
 				}
 				delete data.webhookId;
 				delete data.webhookSecret;
@@ -153,3 +151,28 @@ export class AnyPressTrigger implements INodeType {
 		};
 	}
 }
+
+/** Whether a registered endpoint still points at this node, for the events it now listens to. */
+function matches(endpoint: IDataObject, hook: IHookFunctions): boolean {
+	if (endpoint.url !== hook.getNodeWebhookUrl('default')) return false;
+	const wanted = [...(hook.getNodeParameter('events', []) as string[])].sort();
+	const registered = Array.isArray(endpoint.eventTypes) ? [...(endpoint.eventTypes as string[])].sort() : undefined;
+	// An endpoint read back without eventTypes is trusted as it is, as in 0.1.1.
+	return registered === undefined || JSON.stringify(registered) === JSON.stringify(wanted);
+}
+
+/** Deletes an endpoint. One that is already gone (removed on the dashboard, say) is what we wanted. */
+async function removeEndpoint(hook: IHookFunctions, id: string, storefront: IDataObject): Promise<void> {
+	try {
+		await anyPressApiRequest.call(hook, 'DELETE', `/v1/webhooks/${encodeURIComponent(id)}`, storefront);
+	} catch (error) {
+		if (httpCodeOf(error) !== '404') throw asApiError(hook, error);
+	}
+}
+
+function asApiError(hook: IHookFunctions, error: unknown): NodeApiError | NodeOperationError {
+	return error instanceof NodeApiError || error instanceof NodeOperationError
+		? error
+		: new NodeApiError(hook.getNode(), error as JsonObject);
+}
+
