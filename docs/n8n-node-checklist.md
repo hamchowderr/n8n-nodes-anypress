@@ -20,12 +20,12 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | A2 | Node.js 24 or later for development (the docs' minimum). CI uses `lts/*`. | set-up-your-development-environment | review | ✅ CI; local dev on 22 works |
 | A3 | `eslint.config.mjs` is byte-for-byte the CLI template. Never edit it. `n8n.strict: true` makes `n8n-node lint` fail on any change. | test-your-node_node-linter, lint `n8n-object-validation` | lint | ✅ |
 | A4 | `n8n.strict: true` stays on and `n8n-node cloud-support` stays enabled. Never run `cloud-support disable`, even when lint suggests it. | using-the-n8n-node-tool, ours | lint | ✅ |
-| A5 | Template files kept in step with the CLI: `AGENTS.md`, `.agents/*.md`, `.github/workflows/{ci,publish}.yml`, `.github/dependabot.yml`, `.vscode/*`, `.prettierrc.js`. Compare with `npm pack @n8n/node-cli` after each CLI release. | ours | review | ⬜ anypress-uba |
-| A6 | `@n8n/node-cli` is a devDependency at 0.23.0 or later (provenance support). Template pins it as `"*"`; the lockfile pins the real version. | submit-community-nodes | review | ⬜ anypress-uba (0.1.1 pins 0.56.4) |
-| A7 | `eslint` stays the exact 9.x devDependency the template ships (9.32.0). | ours (template) | review | ⬜ anypress-uba (0.1.1 has eslint 10.15.0) |
+| A5 | Template files kept in step with the CLI: `AGENTS.md`, `.agents/*.md`, `.github/workflows/{ci,publish}.yml`, `.github/dependabot.yml`, `.vscode/*`, `.prettierrc.js`. Compare with `npm pack @n8n/node-cli` after each CLI release. | ours | review | ✅ synced to 1.4.1 |
+| A6 | `@n8n/node-cli` is a devDependency at 0.23.0 or later (provenance support). Template pins it as `"*"`; the lockfile pins the real version. | submit-community-nodes | review | ✅ 1.4.1 |
+| A7 | `eslint` stays the exact 9.x devDependency the template ships (9.32.0). | ours (template) | review | ✅ |
 | A8 | Lint exceptions only for a real reason, one line at a time, with the reason in a comment. | test-your-node_node-linter | review | ✅ none |
 | A9 | Recommended editor setup: VS Code with ESLint, EditorConfig and Prettier. | set-up-your-development-environment | review | ✅ `.vscode/extensions.json` |
-| A10 | `npm run lint` runs three rule sets, all must pass: `@n8n/eslint-plugin-community-nodes` (53 rules, `lint-rules/README.md`), `eslint-plugin-n8n-nodes-base` 2.0.0 (132 rules for package.json, credentials and nodes, `lint-rules/n8n-nodes-base-rules.md`), and typescript-eslint recommended plus `no-console`. | node-linter, node-cli `configs/eslint.js` | lint | ⬜ anypress-uba |
+| A10 | `npm run lint` runs three rule sets, all must pass: `@n8n/eslint-plugin-community-nodes` (53 rules, `lint-rules/README.md`), `eslint-plugin-n8n-nodes-base` 2.0.0 (132 rules for package.json, credentials and nodes, `lint-rules/n8n-nodes-base-rules.md`), and typescript-eslint recommended plus `no-console`. | node-linter, node-cli `configs/eslint.js` | lint | ✅ |
 
 ## B. package.json
 
@@ -136,7 +136,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 
 | # | Requirement | Source | Check | AnyPress |
 |---|---|---|---|---|
-| H1 | `npm run lint` clean, including warnings. | test-your-node_node-linter, AGENTS.md | lint | ⬜ anypress-uba |
+| H1 | `npm run lint` clean, including warnings. | test-your-node_node-linter, AGENTS.md | lint | ✅ |
 | H2 | `npm run build` clean. | using-the-n8n-node-tool | CI | ✅ |
 | H3 | Node runs in a real n8n with `npm run dev` (container from n8n 3.0; Docker or Podman, or `--external-n8n`). Restart `dev` after changing a description. | run-your-node-locally, troubleshooting | review | ⬜ needs Chowderr's machine and a test storefront |
 | H4 | `npx @n8n/scan-community-package n8n-nodes-<name>` passes (runs against the published npm package). | verification-guidelines | scan | ✅ 0.1.1 is on npm; rerun before release |
