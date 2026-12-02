@@ -9,15 +9,10 @@ import {
 	type IWebhookResponseData,
 	type JsonObject,
 } from 'n8n-workflow';
-import {
-	anyPressRequest,
-	eventToItem,
-	getStorefronts,
-	SITE_EVENTS,
-	storefrontProperty,
-	storefrontQuery,
-	verifySignature,
-} from '../AnyPress/shared';
+import { storefrontProperty } from '../AnyPress/shared/descriptions';
+import { getStorefronts } from '../AnyPress/shared/loadOptions';
+import { anyPressApiRequest, httpCodeOf, storefrontQuery } from '../AnyPress/shared/transport';
+import { eventToItem, SITE_EVENTS, verifySignature } from '../AnyPress/shared/webhooks';
 
 interface StaticData {
 	webhookId?: string;
@@ -79,7 +74,7 @@ export class AnyPressTrigger implements INodeType {
 				if (!data.webhookId) return false;
 				const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
 				try {
-					const endpoint = (await anyPressRequest.call(
+					const endpoint = (await anyPressApiRequest.call(
 						this,
 						'GET',
 						`/v1/webhooks/${encodeURIComponent(data.webhookId)}`,
@@ -87,7 +82,7 @@ export class AnyPressTrigger implements INodeType {
 					)) as IDataObject;
 					if (endpoint.url === this.getNodeWebhookUrl('default') && data.webhookSecret) return true;
 				} catch (error) {
-					if ((error as { httpCode?: string }).httpCode !== '404') {
+					if (httpCodeOf(error) !== '404') {
 						throw new NodeApiError(this.getNode(), error as JsonObject);
 					}
 				}
@@ -100,7 +95,7 @@ export class AnyPressTrigger implements INodeType {
 				const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
 				const eventTypes = this.getNodeParameter('events', []) as string[];
 				try {
-					const endpoint = (await anyPressRequest.call(this, 'POST', '/v1/webhooks', storefront, {
+					const endpoint = (await anyPressApiRequest.call(this, 'POST', '/v1/webhooks', storefront, {
 						url: this.getNodeWebhookUrl('default') as string,
 						description: `n8n: ${this.getWorkflow().name ?? 'workflow'}`.slice(0, 200),
 						eventTypes,
@@ -119,7 +114,7 @@ export class AnyPressTrigger implements INodeType {
 				if (data.webhookId) {
 					const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
 					try {
-						await anyPressRequest.call(
+						await anyPressApiRequest.call(
 							this,
 							'DELETE',
 							`/v1/webhooks/${encodeURIComponent(data.webhookId)}`,
@@ -127,7 +122,7 @@ export class AnyPressTrigger implements INodeType {
 						);
 					} catch (error) {
 						// Already gone (removed on the dashboard, say) is what we wanted.
-						if ((error as { httpCode?: string }).httpCode !== '404') return false;
+						if (httpCodeOf(error) !== '404') return false;
 					}
 				}
 				delete data.webhookId;

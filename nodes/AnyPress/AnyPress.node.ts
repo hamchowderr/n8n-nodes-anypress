@@ -10,7 +10,10 @@ import {
 	type INodeTypeDescription,
 	type JsonObject,
 } from 'n8n-workflow';
-import { anyPressRequest, getStorefronts, STATUS, storefrontProperty, storefrontQuery, withUrl } from './shared';
+import { storefrontProperty } from './shared/descriptions';
+import { getStorefronts } from './shared/loadOptions';
+import { STATUS, withUrl } from './shared/site';
+import { anyPressApiRequest, storefrontQuery } from './shared/transport';
 
 const SITE_REF_OPERATIONS = ['get', 'suspend', 'resume', 'delete'];
 
@@ -259,9 +262,10 @@ export class AnyPress implements INodeType {
 						this.getNodeParameter(findBy === 'externalId' ? 'ref' : 'siteId', i) as string
 					).trim();
 					const ref = { ...storefront, [findBy]: value };
+					const context = { itemIndex: i };
 
 					if (operation === 'get') {
-						const tenant = await getSite.call(this, ref);
+						const tenant = await getSite.call(this, ref, i);
 						if (!tenant) {
 							throw new NodeOperationError(this.getNode(), `No site found with ${findBy} "${value}"`, {
 								itemIndex: i,
@@ -270,13 +274,25 @@ export class AnyPress implements INodeType {
 						result = withUrl(tenant);
 					} else if (operation === 'suspend') {
 						const takeBackup = this.getNodeParameter('takeBackup', i) as boolean;
-						result = (await anyPressRequest.call(this, 'POST', '/v1/tenants/suspend', ref, {
-							takeBackup,
-						})) as IDataObject;
+						result = (await anyPressApiRequest.call(
+							this,
+							'POST',
+							'/v1/tenants/suspend',
+							ref,
+							{ takeBackup },
+							context,
+						)) as IDataObject;
 					} else if (operation === 'resume') {
-						result = (await anyPressRequest.call(this, 'POST', '/v1/tenants/resume', ref)) as IDataObject;
+						result = (await anyPressApiRequest.call(
+							this,
+							'POST',
+							'/v1/tenants/resume',
+							ref,
+							undefined,
+							context,
+						)) as IDataObject;
 					} else if (operation === 'delete') {
-						await anyPressRequest.call(this, 'DELETE', '/v1/tenants', ref);
+						await anyPressApiRequest.call(this, 'DELETE', '/v1/tenants', ref, undefined, context);
 						result = { deleted: true, [findBy]: value };
 					} else {
 						throw new NodeOperationError(this.getNode(), `The operation "${operation}" is not supported`, {
@@ -291,7 +307,7 @@ export class AnyPress implements INodeType {
 					returnData.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				// Errors from the API already arrive as NodeApiError; anything else is wrapped so n8n shows it well.
+				// API answers already arrive as NodeApiError; anything else is wrapped so n8n shows it well.
 				throw error instanceof NodeOperationError || error instanceof NodeApiError
 					? error
 					: new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
@@ -302,8 +318,19 @@ export class AnyPress implements INodeType {
 	}
 }
 
-async function getSite(this: IExecuteFunctions, ref: IDataObject): Promise<IDataObject | undefined> {
-	const tenants = (await anyPressRequest.call(this, 'GET', '/v1/tenants', ref)) as IDataObject[];
+async function getSite(
+	this: IExecuteFunctions,
+	ref: IDataObject,
+	itemIndex: number,
+): Promise<IDataObject | undefined> {
+	const tenants = (await anyPressApiRequest.call(
+		this,
+		'GET',
+		'/v1/tenants',
+		ref,
+		undefined,
+		{ itemIndex },
+	)) as IDataObject[];
 	return tenants[0];
 }
 
@@ -334,13 +361,20 @@ async function createSite(this: IExecuteFunctions, i: number, storefront: IDataO
 	}
 	if (extra.notifyOwner) body.notifyOwner = true;
 
-	const created = (await anyPressRequest.call(this, 'POST', '/v1/tenants', storefront, body)) as IDataObject;
+	const created = (await anyPressApiRequest.call(
+		this,
+		'POST',
+		'/v1/tenants',
+		storefront,
+		body,
+		{ itemIndex: i },
+	)) as IDataObject;
 	if (!this.getNodeParameter('waitUntilReady', i, false)) return created;
 
 	const deadline = Date.now() + (extra.waitMinutes ?? 15) * 60_000;
 	const ref = { ...storefront, tenantId: created.id as string };
 	for (;;) {
-		const tenant = await getSite.call(this, ref);
+		const tenant = await getSite.call(this, ref, i);
 		if (tenant?.statusCode === STATUS.Done) return { ...withUrl(tenant), created };
 		if (tenant?.statusCode === STATUS.Failed) {
 			throw new NodeOperationError(this.getNode(), `The site "${body.name as string}" failed to build`, {

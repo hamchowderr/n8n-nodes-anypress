@@ -125,9 +125,9 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 | G5 | No deprecated `n8n-workflow` functions (e.g. `this.helpers.request`). | http-request-helpers, lint `no-deprecated-workflow-functions` | lint | ✅ |
 | G6 | Never mutate `this.getInputData()`; clone first. | code-standards | review | ✅ |
 | G7 | Programmatic code sets `pairedItem` on every returned item. | item-linking, lint `missing-paired-item` | lint, test | ✅ |
-| G8 | Caught errors are wrapped in `NodeApiError` (API) or `NodeOperationError` (validation/config), with `itemIndex`. Raw errors are not re-thrown. | error-handling, lint `require-node-api-error` | lint, test | ⬜ anypress-aeg: errors carry no fix-it description |
-| G9 | Error message says what happened, names the parameter's display name and `[item N]`; description says how to fix it. Neither uses "error", "problem", "failure" or "mistake". Only the main message in the red title, the rest in details. | ux-guidelines, node-ui-design | test | ⬜ anypress-aeg |
-| G10 | Declare a failure cause only when the response proves it: `credential-invalid` (401), `rate-limited` (429), `configuration-invalid` (route/record no longer exists or not allowed), `temporarily-unavailable` (5xx). Node states the cause, never what to do. Needs n8n 3.37 to take effect; older versions ignore it. | error-handling | test | ⬜ anypress-aeg |
+| G8 | Caught errors are wrapped in `NodeApiError` (API) or `NodeOperationError` (validation/config), with `itemIndex`. Raw errors are not re-thrown. | error-handling, lint `require-node-api-error` | lint, test | ✅ `shared/transport.ts` + `shared/errors.ts` |
+| G9 | Error message says what happened, names the parameter's display name and `[item N]`; description says how to fix it. Neither uses "error", "problem", "failure" or "mistake". Only the main message in the red title, the rest in details. | ux-guidelines, node-ui-design | test | ✅ `test/errors.test.ts` |
+| G10 | Declare a failure cause only when the response proves it: `credential-invalid` (401), `rate-limited` (429), `configuration-invalid` (route/record no longer exists or not allowed), `temporarily-unavailable` (5xx). Node states the cause, never what to do. Needs n8n 3.37 to take effect; older versions ignore it. | error-handling | test | ✅ |
 | G11 | `continueOnFail()` honoured in programmatic loops. | programmatic-style-execute-method, error-handling | test | ✅ |
 | G12 | Webhook triggers implement `checkExists`, `create`, `delete`, and never swallow errors in them. | lint `webhook-lifecycle-complete`, `no-silent-error-swallowing` | lint | ⬜ anypress-yp8: `delete` returns false on any API answer |
 | G13 | No leftover backup, editor or test files under `nodes/` or `credentials/`. Tests live in top-level `test/`. | lint `no-dead-files`, ours | lint | ✅ |
@@ -166,6 +166,6 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 |---|---|---|---|---|
 | K1 | 0.1.1 workflows keep working: node, credential, parameter and option names, defaults and the trigger's static data keys never change. | `.claude/rules/compatibility.md` | test | ✅ `test/compatibility.test.ts` |
 | K2 | Storefront keys and partner keys both work: partner keys send `productId` on every site and webhook call; the storefront list falls back to "This Key's Own Storefront" on 403. | `.claude/rules/anypress-api.md` | test | ⬜ anypress-brq |
-| K3 | One request helper and one error mapper in `nodes/AnyPress/shared/`, shared by both nodes. | FluentCRM template | test | ⬜ anypress-aeg |
+| K3 | One request helper and one error mapper in `nodes/AnyPress/shared/`, shared by both nodes. | FluentCRM template | test | ✅ `nodes/AnyPress/shared/` |
 | K4 | Webhook signatures checked with Standard Webhooks rules before anything is emitted. | `docs/research/anypress-api.md` | test | ⬜ anypress-yp8 |
 
