@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "anypress",
+  "project_id": "012edaaf-f088-4a31-9675-137c8859a014"
+}
