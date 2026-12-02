@@ -1,0 +1,258 @@
+{
+	"name": "anyPress",
+	"version": 1,
+	"credentials": [
+		"anyPressApi"
+	],
+	"webhooks": [],
+	"loadOptions": [
+		"getStorefronts"
+	],
+	"parameters": [
+		{
+			"name": "resource",
+			"type": "options",
+			"default": "site",
+			"required": false,
+			"options": [
+				"site"
+			]
+		},
+		{
+			"name": "operation",
+			"type": "options",
+			"default": "create",
+			"required": false,
+			"show": {
+				"resource": [
+					"site"
+				]
+			},
+			"options": [
+				"create",
+				"delete",
+				"get",
+				"resume",
+				"suspend"
+			]
+		},
+		{
+			"name": "storefront",
+			"type": "options",
+			"default": "",
+			"required": false,
+			"show": {
+				"resource": [
+					"site"
+				]
+			},
+			"options": []
+		},
+		{
+			"name": "name",
+			"type": "string",
+			"default": "",
+			"required": true,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"create"
+				]
+			}
+		},
+		{
+			"name": "externalId",
+			"type": "string",
+			"default": "",
+			"required": false,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"create"
+				]
+			}
+		},
+		{
+			"name": "email",
+			"type": "string",
+			"default": "",
+			"required": true,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"create"
+				]
+			}
+		},
+		{
+			"name": "waitUntilReady",
+			"type": "boolean",
+			"default": false,
+			"required": false,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"create"
+				]
+			}
+		},
+		{
+			"name": "additionalFields",
+			"type": "collection",
+			"default": {},
+			"required": false,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"create"
+				]
+			},
+			"children": [
+				{
+					"name": "role",
+					"type": "options",
+					"default": "administrator",
+					"required": false,
+					"options": [
+						"administrator",
+						"author",
+						"contributor",
+						"editor"
+					]
+				},
+				{
+					"name": "username",
+					"type": "string",
+					"default": "",
+					"required": false
+				},
+				{
+					"name": "customDomainName",
+					"type": "string",
+					"default": "",
+					"required": false
+				},
+				{
+					"name": "notifyOwner",
+					"type": "boolean",
+					"default": false,
+					"required": false
+				},
+				{
+					"name": "size",
+					"type": "options",
+					"default": "small",
+					"required": false,
+					"options": [
+						"small",
+						"medium",
+						"large"
+					]
+				},
+				{
+					"name": "groupName",
+					"type": "string",
+					"default": "",
+					"required": false
+				},
+				{
+					"name": "versionId",
+					"type": "string",
+					"default": "",
+					"required": false
+				},
+				{
+					"name": "waitMinutes",
+					"type": "number",
+					"default": 15,
+					"required": false
+				}
+			]
+		},
+		{
+			"name": "findBy",
+			"type": "options",
+			"default": "externalId",
+			"required": false,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"get",
+					"suspend",
+					"resume",
+					"delete"
+				]
+			},
+			"options": [
+				"externalId",
+				"tenantId"
+			]
+		},
+		{
+			"name": "ref",
+			"type": "string",
+			"default": "",
+			"required": true,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"get",
+					"suspend",
+					"resume",
+					"delete"
+				],
+				"findBy": [
+					"externalId"
+				]
+			}
+		},
+		{
+			"name": "siteId",
+			"type": "string",
+			"default": "",
+			"required": true,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"get",
+					"suspend",
+					"resume",
+					"delete"
+				],
+				"findBy": [
+					"tenantId"
+				]
+			}
+		},
+		{
+			"name": "takeBackup",
+			"type": "boolean",
+			"default": true,
+			"required": false,
+			"show": {
+				"resource": [
+					"site"
+				],
+				"operation": [
+					"suspend"
+				]
+			}
+		}
+	]
+}

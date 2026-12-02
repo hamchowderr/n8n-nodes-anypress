@@ -164,7 +164,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 
 | # | Requirement | Source | Check | AnyPress |
 |---|---|---|---|---|
-| K1 | 0.1.1 workflows keep working: node, credential, parameter and option names, defaults and the trigger's static data keys never change. | `.claude/rules/compatibility.md` | test | ⬜ anypress-0dv |
+| K1 | 0.1.1 workflows keep working: node, credential, parameter and option names, defaults and the trigger's static data keys never change. | `.claude/rules/compatibility.md` | test | ✅ `test/compatibility.test.ts` |
 | K2 | Storefront keys and partner keys both work: partner keys send `productId` on every site and webhook call; the storefront list falls back to "This Key's Own Storefront" on 403. | `.claude/rules/anypress-api.md` | test | ⬜ anypress-brq |
 | K3 | One request helper and one error mapper in `nodes/AnyPress/shared/`, shared by both nodes. | FluentCRM template | test | ⬜ anypress-aeg |
 | K4 | Webhook signatures checked with Standard Webhooks rules before anything is emitted. | `docs/research/anypress-api.md` | test | ⬜ anypress-yp8 |
