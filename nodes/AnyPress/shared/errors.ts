@@ -7,13 +7,6 @@ export interface ErrorContext {
 
 function asObject(body: unknown): IDataObject {
 	if (body && typeof body === 'object' && !Array.isArray(body)) return body as IDataObject;
-	if (typeof body === 'string' && body.trim().startsWith('{')) {
-		try {
-			return JSON.parse(body) as IDataObject;
-		} catch {
-			return { message: body };
-		}
-	}
 	return typeof body === 'string' && body !== '' ? { message: body } : {};
 }
 

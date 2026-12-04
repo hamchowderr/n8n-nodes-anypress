@@ -39,9 +39,9 @@ describe('checkExists', () => {
 		expect(call(http)).toMatchObject({ method: 'GET', url: 'https://api.example.com/v1/webhooks/w1', qs: { productId: 'p1' } });
 	});
 
-	it('trusts an endpoint read back without eventTypes, as 0.1.1 did', async () => {
-		const http = httpMock(reply(200, { id: 'w1', url: URL }));
-		expect(await hooks.checkExists.call(hook(http, { webhookId: 'w1', webhookSecret: SECRET }))).toBe(true);
+	it('does not trust an endpoint read back without eventTypes, which the API always returns', async () => {
+		const http = httpMock(reply(200, { id: 'w1', url: URL }), reply(200));
+		expect(await hooks.checkExists.call(hook(http, { webhookId: 'w1', webhookSecret: SECRET }))).toBe(false);
 	});
 
 	it('removes an endpoint whose events changed, so create makes a new one', async () => {
@@ -116,16 +116,21 @@ describe('webhook', () => {
 		data: { tenant: { id: 't1', domainName: 'rose.anypress.site' } },
 	});
 
-	function request(signature: string, staticData: IDataObject = { webhookId: 'w1', webhookSecret: SECRET }) {
+	function request(
+		signature: (timestamp: string) => string,
+		staticData: IDataObject = { webhookId: 'w1', webhookSecret: SECRET },
+		withRawBody = true,
+	) {
 		const timestamp = String(Math.floor(Date.now() / 1000));
 		const res = { status: vi.fn(() => res), json: vi.fn(() => res) };
 		const ctx = {
 			getRequestObject: () => ({
-				rawBody: Buffer.from(body),
+				rawBody: withRawBody ? Buffer.from(body) : undefined,
 				body: JSON.parse(body),
 				headers: { 'webhook-id': 'msg_1', 'webhook-timestamp': timestamp, 'webhook-signature': signature(timestamp) },
 			}),
 			getResponseObject: () => res,
+			getNode: () => ({ name: 'AnyPress Trigger', type: 'n8n-nodes-anypress.anyPressTrigger' }),
 			getWorkflowStaticData: () => staticData,
 			helpers: { returnJsonArray: (items: IDataObject[]) => items.map((json) => ({ json })) },
 		} as unknown as IWebhookFunctions;
@@ -161,6 +166,11 @@ describe('webhook', () => {
 		const result = await new AnyPressTrigger().webhook.call(ctx);
 		expect(result).toEqual({ noWebhookResponse: true });
 		expect(res.status).toHaveBeenCalledWith(401);
+	});
+
+	it('refuses to check a signature without the raw body', async () => {
+		const { ctx } = request(signed, undefined, false);
+		await expect(new AnyPressTrigger().webhook.call(ctx)).rejects.toThrow("didn't pass the request's raw body");
 	});
 
 	it('answers 401 when no secret is kept', async () => {
