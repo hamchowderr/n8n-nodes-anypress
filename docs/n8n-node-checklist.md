@@ -138,7 +138,7 @@ Versions this list was checked against: `@n8n/node-cli` 1.4.1, `@n8n/eslint-plug
 |---|---|---|---|---|
 | H1 | `npm run lint` clean, including warnings. | test-your-node_node-linter, AGENTS.md | lint | ✅ |
 | H2 | `npm run build` clean. | using-the-n8n-node-tool | CI | ✅ |
-| H3 | Node runs in a real n8n with `npm run dev` (container from n8n 3.0; Docker or Podman, or `--external-n8n`). Restart `dev` after changing a description. | run-your-node-locally, troubleshooting | review | ⬜ needs Chowderr's machine and a test storefront |
+| H3 | Node runs in a real n8n with `npm run dev` (container from n8n 3.0; Docker or Podman, or `--external-n8n`). Restart `dev` after changing a description. | run-your-node-locally, troubleshooting | review | ✅ 2026-12-04 on the hosted test n8n (n8n-test.anypress.site) with a test storefront: credential test, Create + wait (returns `url`; same reference reuses the site), Get, Suspend, Resume, Delete; Trigger registers its endpoint, receives signed `tenant.resumed` and `tenant.deleted`, refuses unsigned calls (401), and removes the endpoint on deactivate |
 | H4 | `npx @n8n/scan-community-package n8n-nodes-<name>` passes (runs against the published npm package). | verification-guidelines | scan | ✅ 0.1.1 is on npm; rerun before release |
 | H5 | Unit tests (ours): every operation's method, URL, query and body keys match the vendor OpenAPI; every custom preSend/postReceive/pagination/listSearch/poll function; the error mapper per status. | ours | test | ✅ 60 tests: compatibility, errors, transport, node, trigger, signatures |
 | H6 | End-to-end (ours): the built node executed by n8n's own routing engine against a mock FluentCRM server. | ours | review | ➖ |
