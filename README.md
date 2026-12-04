@@ -92,6 +92,7 @@ Stripe Trigger ──► AnyPress: Create ──► Send Email
 - **🔐 Signed webhooks.** The trigger checks AnyPress's signature on every request and refuses anything unsigned.
 - **🧹 Cleans up after itself.** Turning a trigger workflow off removes its webhook, so nothing keeps sending to a dead address.
 - **🏪 Partner keys.** One reseller key covers every storefront in the account: pick the storefront on each node.
+- **🤖 Ready for AI agents.** Use the node as a tool under n8n's AI Agent. Simplify keeps its answers short.
 - **📦 No runtime dependencies.** Installable on n8n Cloud.
 
 ---
@@ -155,6 +156,8 @@ A storefront's own key works on that storefront. A partner key works on every st
 | Suspend | Takes the site offline, backing it up first |
 | Resume | Brings it back online |
 | Delete | Deletes it. Its backups are kept, so it can be restored |
+
+Get and Create have **Simplify**, on by default. It returns the site's main fields (ID, reference, name, `url`, status, suspended, size, version, created date). Turn it off for everything AnyPress sends. AnyPress nodes already in your workflows keep returning everything.
 
 ## 📡 Trigger
 

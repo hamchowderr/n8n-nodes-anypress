@@ -152,6 +152,71 @@ describe('site by reference or ID', () => {
 	});
 });
 
+describe('Simplify (version 1.1)', () => {
+	const site = {
+		tenantId: 't1',
+		id: 't1',
+		externalId: 'order-1',
+		name: 'Rose and Fern',
+		versionId: 'v-1',
+		versionName: 'v1.1.68',
+		basedOnSnapshotId: 's-1',
+		snapshotName: 'Store',
+		dateCreated: '2026-12-04T00:36:10Z',
+		dateChanged: '2026-12-04T00:39:43Z',
+		domainName: 'rose.anypress.site',
+		redirectDomains: [],
+		statusCode: 1,
+		statusName: 'Done',
+		size: 'small',
+		isSuspended: false,
+		dateSuspended: null,
+		onHold: false,
+		progress: null,
+	};
+	const lean = {
+		id: 't1',
+		externalId: 'order-1',
+		name: 'Rose and Fern',
+		url: 'https://rose.anypress.site',
+		statusName: 'Done',
+		isSuspended: false,
+		size: 'small',
+		versionName: 'v1.1.68',
+		dateCreated: '2026-12-04T00:36:10Z',
+	};
+
+	it('returns only the main fields of a site from Get', async () => {
+		const [[item]] = await run(
+			[{ operation: 'get', simplify: true }],
+			httpMock(reply(200, [site])),
+		);
+		expect(item.json).toEqual(lean);
+	});
+
+	it('returns the finished site without the create answer from Create', async () => {
+		const http = httpMock(reply(200, { id: 't1', externalId: 'order-1' }), reply(200, [site]));
+		const [[item]] = await run([{ waitUntilReady: true, simplify: true }], http);
+		expect(item.json).toEqual(lean);
+	});
+
+	it('keeps the full answer when Simplify is off, as version 1 does', async () => {
+		const [[item]] = await run(
+			[{ operation: 'get', simplify: false }],
+			httpMock(reply(200, [site])),
+		);
+		expect(item.json).toMatchObject({ ...site, url: 'https://rose.anypress.site' });
+	});
+
+	it('leaves Suspend, Resume and Delete answers alone', async () => {
+		const [[item]] = await run(
+			[{ operation: 'resume', simplify: true }],
+			httpMock(reply(200, { tenantId: 't1', externalId: 'order-1' })),
+		);
+		expect(item.json).toEqual({ tenantId: 't1', externalId: 'order-1' });
+	});
+});
+
 describe('item handling', () => {
 	it('keeps going with continueOnFail and pairs every item', async () => {
 		const http = httpMock(reply(401), reply(200, [{ id: 't2' }]));
