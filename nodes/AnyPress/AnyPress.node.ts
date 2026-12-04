@@ -12,7 +12,7 @@ import {
 } from 'n8n-workflow';
 import { storefrontProperty } from './shared/descriptions';
 import { getStorefronts } from './shared/loadOptions';
-import { STATUS, withUrl } from './shared/site';
+import { simplifySite, STATUS, withUrl } from './shared/site';
 import { anyPressApiRequest, storefrontQuery } from './shared/transport';
 
 const SITE_REF_OPERATIONS = ['get', 'suspend', 'resume', 'delete'];
@@ -23,7 +23,8 @@ export class AnyPress implements INodeType {
 		name: 'anyPress',
 		icon: { light: 'file:../../icons/anypress.svg', dark: 'file:../../icons/anypress.dark.svg' },
 		group: ['output'],
-		version: 1,
+		version: [1, 1.1],
+		defaultVersion: 1.1,
 		subtitle: '={{$parameter["operation"] + ": site"}}',
 		description: 'Create and manage WordPress sites on AnyPress',
 		defaults: {
@@ -52,26 +53,32 @@ export class AnyPress implements INodeType {
 					{
 						name: 'Create',
 						value: 'create',
-						description: 'Create a site from your starting site',
+						description:
+							'Build a new WordPress site for a client from your starting site. Returns the site and its ID; with Wait Until Ready, also its web address (URL).',
 						action: 'Create a site',
 					},
 					{
 						name: 'Delete',
 						value: 'delete',
-						description: 'Delete a site. Its backups are kept, so it can be restored.',
+						description: 'Delete a site by its reference or ID. Its backups are kept, so it can be restored.',
 						action: 'Delete a site',
 					},
-					{ name: 'Get', value: 'get', description: 'Get a site and its status', action: 'Get a site' },
+					{
+						name: 'Get',
+						value: 'get',
+						description: "Get a site's status and web address (URL) by its reference or ID",
+						action: 'Get a site',
+					},
 					{
 						name: 'Resume',
 						value: 'resume',
-						description: 'Bring a suspended site back online',
+						description: 'Bring a suspended site back online, by its reference or ID',
 						action: 'Resume a site',
 					},
 					{
 						name: 'Suspend',
 						value: 'suspend',
-						description: 'Take a site offline, backing it up first',
+						description: 'Take a site offline by its reference or ID until it is resumed, backing it up first',
 						action: 'Suspend a site',
 					},
 				],
@@ -209,6 +216,7 @@ export class AnyPress implements INodeType {
 					{ name: 'Site ID', value: 'tenantId' },
 				],
 				default: 'externalId',
+				description: 'Whether to find the site by the reference it was created with, or by its AnyPress site ID',
 				displayOptions: { show: { resource: ['site'], operation: SITE_REF_OPERATIONS } },
 			},
 			{
@@ -236,6 +244,16 @@ export class AnyPress implements INodeType {
 				default: true,
 				description: 'Whether to take a full backup before the site goes offline',
 				displayOptions: { show: { resource: ['site'], operation: ['suspend'] } },
+			},
+			{
+				displayName: 'Simplify',
+				name: 'simplify',
+				type: 'boolean',
+				default: true,
+				description: 'Whether to return a simplified version of the response instead of the raw data',
+				displayOptions: {
+					show: { resource: ['site'], operation: ['create', 'get'], '@version': [{ _cnd: { gte: 1.1 } }] },
+				},
 			},
 		],
 	};
@@ -310,6 +328,9 @@ export class AnyPress implements INodeType {
 					}
 				}
 
+				if ((operation === 'create' || operation === 'get') && this.getNodeParameter('simplify', i, false)) {
+					result = simplifySite(result);
+				}
 				returnData.push({ json: result, pairedItem: { item: i } });
 			} catch (error) {
 				if (this.continueOnFail()) {
