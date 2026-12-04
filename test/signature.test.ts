@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 import { describe, expect, it } from 'vitest';
-import { verifySignature } from '../nodes/AnyPress/shared';
+import { verifySignature } from '../nodes/AnyPress/shared/webhooks';
 
 // A fake secret: base64 of "test-key-000-test-key-000-000000".
 const SECRET = `whsec_${Buffer.from('test-key-000-test-key-000-000000').toString('base64')}`;
