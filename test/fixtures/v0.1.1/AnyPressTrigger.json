@@ -1,0 +1,49 @@
+{
+	"name": "anyPressTrigger",
+	"version": 1,
+	"credentials": [
+		"anyPressApi"
+	],
+	"webhooks": [
+		{
+			"name": "default",
+			"httpMethod": "POST",
+			"path": "webhook"
+		}
+	],
+	"loadOptions": [
+		"getStorefronts"
+	],
+	"parameters": [
+		{
+			"name": "storefront",
+			"type": "options",
+			"default": "",
+			"required": false,
+			"options": []
+		},
+		{
+			"name": "events",
+			"type": "multiOptions",
+			"default": [
+				"tenant.ready"
+			],
+			"required": true,
+			"options": [
+				"tenant.ready",
+				"tenant.failed",
+				"tenant.updated",
+				"tenant.domains_changed",
+				"tenant.version_changed",
+				"tenant.suspended",
+				"tenant.resumed",
+				"tenant.live",
+				"tenant.deleted",
+				"tenant.restored",
+				"tenant.rolled_back",
+				"tenant.backup_completed",
+				"tenant.backup_failed"
+			]
+		}
+	]
+}

@@ -1,0 +1,170 @@
+import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AnyPress } from '../nodes/AnyPress/AnyPress.node';
+import { credentials, httpMock, node, reply } from './helpers/context';
+
+// Wait Until Ready sleeps 10 s between checks: make sleep instant and move a fake clock instead.
+let clock = 0;
+vi.mock('n8n-workflow', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('n8n-workflow')>();
+	return { ...actual, sleep: vi.fn(async (ms: number) => void (clock += ms)) };
+});
+
+beforeEach(() => {
+	clock = 1_000_000;
+	vi.spyOn(Date, 'now').mockImplementation(() => clock);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const defaults: IDataObject = {
+	resource: 'site',
+	operation: 'create',
+	storefront: '',
+	name: 'Rose and Fern',
+	externalId: '',
+	email: 'nathan@example.com',
+	waitUntilReady: false,
+	additionalFields: {},
+	findBy: 'externalId',
+	ref: 'order-1',
+	siteId: '',
+	takeBackup: true,
+};
+
+function run(items: IDataObject[], http: ReturnType<typeof httpMock>, continueOnFail = false) {
+	const ctx = {
+		getInputData: () => items.map(() => ({ json: {} })),
+		getNodeParameter: (name: string, i: number, fallback?: unknown) => {
+			const params = { ...defaults, ...items[i] };
+			return name in params ? params[name] : fallback;
+		},
+		getNode: () => node,
+		getCredentials: async () => credentials,
+		continueOnFail: () => continueOnFail,
+		helpers: { httpRequestWithAuthentication: http },
+	} as unknown as IExecuteFunctions;
+	return new AnyPress().execute.call(ctx);
+}
+
+const sent = (http: ReturnType<typeof httpMock>, call = 0) => http.mock.calls[call][1] as IDataObject;
+
+describe('Site: Create', () => {
+	it('sends the site and the client login', async () => {
+		const http = httpMock(reply(200, { id: 't1', externalId: 'order-1' }));
+		const [[item]] = await run(
+			[
+				{
+					externalId: ' order-1 ',
+					additionalFields: { username: 'nathan', role: 'editor', size: 'medium', notifyOwner: true, groupName: ' ' },
+				},
+			],
+			http,
+		);
+		expect(sent(http)).toMatchObject({ method: 'POST', url: 'https://api.example.com/v1/tenants', qs: {} });
+		expect(sent(http).body).toEqual({
+			name: 'Rose and Fern',
+			externalId: 'order-1',
+			wordPressUserEmail: 'nathan@example.com',
+			wordPressUserName: 'nathan',
+			wordPressUserRole: 'editor',
+			size: 'medium',
+			notifyOwner: true,
+		});
+		expect(item).toEqual({ json: { id: 't1', externalId: 'order-1' }, pairedItem: { item: 0 } });
+	});
+
+	it('uses the email as username and Administrator as role by default', async () => {
+		const http = httpMock(reply(200, { id: 't1' }));
+		await run([{}], http);
+		expect(sent(http).body).toMatchObject({ wordPressUserName: 'nathan@example.com', wordPressUserRole: 'administrator' });
+	});
+
+	it('sends productId for a partner key', async () => {
+		const http = httpMock(reply(200, { id: 't1' }));
+		await run([{ storefront: 'p1' }], http);
+		expect(sent(http).qs).toEqual({ productId: 'p1' });
+	});
+
+	it('refuses an email that is not one before calling the API', async () => {
+		const http = httpMock();
+		await expect(run([{ email: 'nathan' }], http)).rejects.toBeInstanceOf(NodeOperationError);
+		expect(http).not.toHaveBeenCalled();
+	});
+
+	it('waits until the site is ready', async () => {
+		const http = httpMock(
+			reply(200, { id: 't1' }),
+			reply(200, [{ id: 't1', statusCode: 0 }]),
+			reply(200, [{ id: 't1', statusCode: 1, domainName: 'rose.anypress.site' }]),
+		);
+		const [[item]] = await run([{ waitUntilReady: true }], http);
+		expect(sent(http, 1).qs).toEqual({ tenantId: 't1' });
+		expect(item.json).toMatchObject({ id: 't1', url: 'https://rose.anypress.site', created: { id: 't1' } });
+	});
+
+	it('stops waiting when the build failed', async () => {
+		const http = httpMock(reply(200, { id: 't1' }), reply(200, [{ id: 't1', statusCode: 2 }]));
+		await expect(run([{ waitUntilReady: true }], http)).rejects.toThrow('failed to build');
+	});
+
+	it('gives up after the wait timeout', async () => {
+		const http = vi.fn(async (_type: string, options: IDataObject) =>
+			options.method === 'POST' ? reply(200, { id: 't1' }) : reply(200, [{ id: 't1', statusCode: 0 }]),
+		);
+		await expect(run([{ waitUntilReady: true, additionalFields: { waitMinutes: 1 } }], http)).rejects.toThrow(
+			'not ready in time',
+		);
+		expect(http.mock.calls.length).toBeLessThanOrEqual(8);
+	});
+});
+
+describe('site by reference or ID', () => {
+	it('gets a site with its address', async () => {
+		const http = httpMock(reply(200, [{ id: 't1', domainName: 'rose.anypress.site' }]));
+		const [[item]] = await run([{ operation: 'get' }], http);
+		expect(sent(http)).toMatchObject({ method: 'GET', url: 'https://api.example.com/v1/tenants', qs: { externalId: 'order-1' } });
+		expect(item.json.url).toBe('https://rose.anypress.site');
+	});
+
+	it('says when no site matches', async () => {
+		await expect(run([{ operation: 'get' }], httpMock(reply(200, [])))).rejects.toThrow(
+			'No site has the reference "order-1" [item 0]',
+		);
+	});
+
+	it('refuses an empty reference before calling the API', async () => {
+		const http = httpMock();
+		await expect(run([{ operation: 'get', ref: '  ' }], http)).rejects.toThrow("'Your Reference' is empty");
+		expect(http).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['suspend', 'POST', '/v1/tenants/suspend', { takeBackup: false }],
+		['resume', 'POST', '/v1/tenants/resume', undefined],
+		['delete', 'DELETE', '/v1/tenants', undefined],
+	])('%s calls %s %s by site ID', async (operation, method, path, body) => {
+		const http = httpMock(reply(200, { id: 't1' }));
+		const [[item]] = await run([{ operation, findBy: 'tenantId', siteId: 't1', storefront: 'p1', takeBackup: false }], http);
+		expect(sent(http)).toMatchObject({ method, url: `https://api.example.com${path}`, qs: { tenantId: 't1', productId: 'p1' } });
+		expect(sent(http).body).toEqual(body);
+		if (operation === 'delete') expect(item.json).toEqual({ deleted: true, tenantId: 't1' });
+	});
+});
+
+describe('item handling', () => {
+	it('keeps going with continueOnFail and pairs every item', async () => {
+		const http = httpMock(reply(401), reply(200, [{ id: 't2' }]));
+		const [items] = await run([{ operation: 'get' }, { operation: 'get', ref: 'order-2' }], http, true);
+		expect(items).toHaveLength(2);
+		expect(items[0].json.error).toContain("didn't accept the API key");
+		expect(items[0].pairedItem).toEqual({ item: 0 });
+		expect(items[1].pairedItem).toEqual({ item: 1 });
+	});
+
+	it('throws the API answer as a NodeApiError naming the item', async () => {
+		const call = run([{}, {}], httpMock(reply(200, { id: 't1' }), reply(409, { message: 'externalId x is in use' })));
+		await expect(call).rejects.toBeInstanceOf(NodeApiError);
+		await expect(call).rejects.toThrow('[item 1]');
+	});
+});
