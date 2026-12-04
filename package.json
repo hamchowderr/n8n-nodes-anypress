@@ -16,8 +16,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/otaku-solutions/anypress-api.git",
-		"directory": "integrations/n8n"
+		"url": "git+https://github.com/hamchowderr/n8n-nodes-anypress.git"
 	},
 	"scripts": {
 		"build": "n8n-node build",
@@ -26,7 +25,8 @@
 		"lint": "n8n-node lint",
 		"lint:fix": "n8n-node lint --fix",
 		"release": "n8n-node release",
-		"prepublishOnly": "n8n-node prerelease"
+		"prepublishOnly": "n8n-node prerelease",
+		"test": "vitest run"
 	},
 	"files": [
 		"dist"
@@ -43,14 +43,18 @@
 		]
 	},
 	"devDependencies": {
-		"@n8n/node-cli": "0.56.4",
-		"@types/node": "26.6.6",
-		"eslint": "10.15.0",
-		"prettier": "3.9.10",
-		"release-it": "21.1.3",
-		"typescript": "5.9.3"
+		"@n8n/node-cli": "*",
+		"@types/node": "22.20.7",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2",
+		"vitest": "3.2.7"
 	},
 	"peerDependencies": {
 		"n8n-workflow": "*"
+	},
+	"bugs": {
+		"url": "https://github.com/hamchowderr/n8n-nodes-anypress/issues"
 	}
 }

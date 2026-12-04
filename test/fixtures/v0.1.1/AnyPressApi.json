@@ -1,0 +1,23 @@
+{
+	"name": "anyPressApi",
+	"parameters": [
+		{
+			"name": "apiKey",
+			"type": "string",
+			"default": "",
+			"required": true
+		},
+		{
+			"name": "apiSecret",
+			"type": "string",
+			"default": "",
+			"required": true
+		},
+		{
+			"name": "baseUrl",
+			"type": "string",
+			"default": "https://api.anypress.io",
+			"required": false
+		}
+	]
+}
