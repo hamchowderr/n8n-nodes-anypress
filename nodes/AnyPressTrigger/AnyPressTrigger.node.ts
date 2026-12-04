@@ -134,7 +134,13 @@ export class AnyPressTrigger implements INodeType {
 		const req = this.getRequestObject();
 		const data = this.getWorkflowStaticData('node') as StaticData;
 		const raw = (req as { rawBody?: Buffer }).rawBody;
-		const rawBody = raw ? raw.toString('utf8') : JSON.stringify(req.body);
+		if (!raw) {
+			// Standard Webhooks signs the raw body; a body rebuilt from parsed JSON can't be checked against it.
+			throw new NodeOperationError(this.getNode(), "n8n didn't pass the request's raw body, so its signature can't be checked", {
+				description: 'Turn the workflow off and on again. If it keeps happening, report it with your n8n version.',
+			});
+		}
+		const rawBody = raw.toString('utf8');
 
 		if (!data.webhookSecret || !verifySignature(data.webhookSecret, req.headers, rawBody)) {
 			const res = this.getResponseObject();
@@ -156,9 +162,10 @@ export class AnyPressTrigger implements INodeType {
 function matches(endpoint: IDataObject, hook: IHookFunctions): boolean {
 	if (endpoint.url !== hook.getNodeWebhookUrl('default')) return false;
 	const wanted = [...(hook.getNodeParameter('events', []) as string[])].sort();
-	const registered = Array.isArray(endpoint.eventTypes) ? [...(endpoint.eventTypes as string[])].sort() : undefined;
-	// An endpoint read back without eventTypes is trusted as it is, as in 0.1.1.
-	return registered === undefined || JSON.stringify(registered) === JSON.stringify(wanted);
+	// The API always returns eventTypes (WebhookEndpoint in openapi/webhooks.yaml). Anything else doesn't match.
+	if (!Array.isArray(endpoint.eventTypes)) return false;
+	const registered = [...(endpoint.eventTypes as string[])].sort();
+	return JSON.stringify(registered) === JSON.stringify(wanted);
 }
 
 /** Deletes an endpoint. One that is already gone (removed on the dashboard, say) is what we wanted. */

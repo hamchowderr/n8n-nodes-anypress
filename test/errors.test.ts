@@ -42,8 +42,10 @@ describe('anyPressApiError', () => {
 		expect(error.description).toContain("'Your Reference'");
 	});
 
-	it('reads a JSON string body', () => {
-		expect(anyPressApiError(node, 404, '{"message":"Webhook not found"}').message).toBe('Webhook not found');
+	it('reads the message from a JSON error body', () => {
+		expect(anyPressApiError(node, 404, { statusCode: 404, message: 'Webhook not found' }).message).toBe(
+			'Webhook not found',
+		);
 	});
 
 	it('never uses the banned words in its own copy', () => {

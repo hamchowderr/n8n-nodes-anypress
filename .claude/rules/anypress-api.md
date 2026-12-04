@@ -15,3 +15,4 @@ The facts every request has to respect. Full detail: `docs/research/anypress-api
 - Site `statusCode`: 0 pending, 1 done, 2 failed, 3 removing.
 - Webhooks follow Standard Webhooks (`webhook-id`, `webhook-timestamp`, `webhook-signature`); the secret (`whsec_…`) is returned only by the create call. Up to 10 endpoints per storefront. URLs must be public `https://`.
 - Verified quirks: none yet.
+- No workarounds (Chowderr, 2026-12-04). Follow the API contract as written. No fallbacks for answers the contract rules out. If the API misbehaves, verify it against the contract and the live API, then report it to Chowderr (and fix it in waas-provisioning-api); don't route around it in the node.
