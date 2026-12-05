@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-05)
+
+- New icon: the AnyPress A in white on the AnyPress colour tile, the same in light and dark mode.
+
 ## 0.2.0 (2026-12-05)
 
 First release from hamchowderr/n8n-nodes-anypress. Workflows made with 0.1.1 keep working.
