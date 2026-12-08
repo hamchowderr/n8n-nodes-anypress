@@ -7,15 +7,182 @@ import {
 	type IExecuteFunctions,
 	type INodeExecutionData,
 	type INodeType,
+	type INodeProperties,
 	type INodeTypeDescription,
 	type JsonObject,
 } from 'n8n-workflow';
-import { storefrontProperty } from './shared/descriptions';
+import { storefrontOption, storefrontProperty } from './shared/descriptions';
 import { getStorefronts } from './shared/loadOptions';
 import { simplifySite, STATUS, withUrl } from './shared/site';
 import { anyPressApiRequest, storefrontQuery } from './shared/transport';
 
 const SITE_REF_OPERATIONS = ['get', 'suspend', 'resume', 'delete'];
+
+/** Node 1 and 1.1 keep their optional fields at the top level; 1.2 moved them into collections. */
+const UP_TO_1_1 = { '@version': [{ _cnd: { lte: 1.1 } }] };
+const FROM_1_2 = { '@version': [{ _cnd: { gte: 1.2 } }] };
+
+/** Create's optional fields in node 1 and 1.1. */
+const CREATE_FIELDS: INodeProperties[] = [
+	{
+		displayName: 'Client Role',
+		name: 'role',
+		type: 'options',
+		options: [
+			{ name: 'Administrator', value: 'administrator' },
+			{ name: 'Author', value: 'author' },
+			{ name: 'Contributor', value: 'contributor' },
+			{ name: 'Editor', value: 'editor' },
+		],
+		default: 'administrator',
+		description: "The client's WordPress role",
+	},
+	{
+		displayName: 'Client Username',
+		name: 'username',
+		type: 'string',
+		default: '',
+		description: "The client's WordPress username. The email is used when this is empty.",
+	},
+	{
+		displayName: 'Custom Domain',
+		name: 'customDomainName',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. roseandfern.com',
+		description: "The client's own domain, if they have one. It can be added later instead.",
+	},
+	{
+		displayName: 'Notify the Owner',
+		name: 'notifyOwner',
+		type: 'boolean',
+		default: false,
+		description: 'Whether to email your client when the site is ready, with a link to set their password. Leave it off to tell them yourself.',
+	},
+	{
+		displayName: 'Size',
+		name: 'size',
+		type: 'options',
+		options: [
+			{ name: 'Small', value: 'small' },
+			{ name: 'Medium', value: 'medium' },
+			{ name: 'Large', value: 'large' },
+		],
+		default: 'small',
+	},
+	{
+		displayName: 'Starting Site Group',
+		name: 'groupName',
+		type: 'string',
+		default: '',
+		description: 'Which of your starting sites to copy, by its group name. Empty uses your current one.',
+	},
+	{
+		displayName: 'Version ID',
+		name: 'versionId',
+		type: 'string',
+		default: '',
+		description: 'The storefront version to build on. Empty uses the production version.',
+	},
+	{
+		displayName: 'Wait Timeout (Minutes)',
+		name: 'waitMinutes',
+		type: 'number',
+		typeOptions: { minValue: 1, maxValue: 60 },
+		default: 15,
+		description: 'How long Wait Until Ready waits before giving up',
+	},
+];
+
+/** Create's optional fields from node 1.2: the old ones plus storefront, reference and wait. */
+const CREATE_FIELDS_1_2: INodeProperties[] = [
+	{
+		displayName: 'Client Role',
+		name: 'role',
+		type: 'options',
+		options: [
+			{ name: 'Administrator', value: 'administrator' },
+			{ name: 'Author', value: 'author' },
+			{ name: 'Contributor', value: 'contributor' },
+			{ name: 'Editor', value: 'editor' },
+		],
+		default: 'administrator',
+		description: "The client's WordPress role",
+	},
+	{
+		displayName: 'Client Username',
+		name: 'username',
+		type: 'string',
+		default: '',
+		description: "The client's WordPress username. The email is used when this is empty.",
+	},
+	{
+		displayName: 'Custom Domain',
+		name: 'customDomainName',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. roseandfern.com',
+		description: "The client's own domain, if they have one. It can be added later instead.",
+	},
+	{
+		displayName: 'Notify the Owner',
+		name: 'notifyOwner',
+		type: 'boolean',
+		default: false,
+		description: 'Whether to email your client when the site is ready, with a link to set their password. Leave it off to tell them yourself.',
+	},
+	{
+		displayName: 'Size',
+		name: 'size',
+		type: 'options',
+		options: [
+			{ name: 'Small', value: 'small' },
+			{ name: 'Medium', value: 'medium' },
+			{ name: 'Large', value: 'large' },
+		],
+		default: 'small',
+	},
+	{
+		displayName: 'Starting Site Group',
+		name: 'groupName',
+		type: 'string',
+		default: '',
+		description: 'Which of your starting sites to copy, by its group name. Empty uses your current one.',
+	},
+	{ ...storefrontOption },
+	{
+		displayName: 'Version ID',
+		name: 'versionId',
+		type: 'string',
+		default: '',
+		description: 'The storefront version to build on. Empty uses the production version.',
+	},
+	{
+		displayName: 'Wait Timeout (Minutes)',
+		name: 'waitMinutes',
+		type: 'number',
+		typeOptions: { minValue: 1, maxValue: 60 },
+		default: 15,
+		description: 'How long Wait Until Ready waits before giving up',
+	},
+	{
+		displayName: 'Wait Until Ready',
+		name: 'waitUntilReady',
+		type: 'boolean',
+		default: false,
+		description:
+			'Whether to wait for the site to be built before going on (usually a few minutes). Off, the node answers at once and the AnyPress Trigger tells you when the site is ready.',
+	},
+	{
+		displayName: 'Your Reference',
+		name: 'externalId',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. order-1042',
+		description:
+			'Your own ID for the site, such as the order, deal or form entry number. Letters, numbers and dashes only. Sending the same create again answers with the site already made, so a retry never builds a second one. Left empty, AnyPress makes one.',
+	},
+];
 
 export class AnyPress implements INodeType {
 	description: INodeTypeDescription = {
@@ -23,8 +190,8 @@ export class AnyPress implements INodeType {
 		name: 'anyPress',
 		icon: { light: 'file:../../icons/anypress.svg', dark: 'file:../../icons/anypress.dark.svg' },
 		group: ['output'],
-		version: [1, 1.1],
-		defaultVersion: 1.1,
+		version: [1, 1.1, 1.2],
+		defaultVersion: 1.2,
 		subtitle: '={{$parameter["operation"] + ": site"}}',
 		description: 'Create and manage WordPress sites on AnyPress',
 		defaults: {
@@ -84,7 +251,7 @@ export class AnyPress implements INodeType {
 				],
 				default: 'create',
 			},
-			{ ...storefrontProperty, displayOptions: { show: { resource: ['site'] } } },
+			{ ...storefrontProperty, displayOptions: { show: { resource: ['site'], ...UP_TO_1_1 } } },
 
 			// Create
 			{
@@ -106,7 +273,7 @@ export class AnyPress implements INodeType {
 				placeholder: 'e.g. order-1042',
 				description:
 					'Your own ID for the site, such as the order, deal or form entry number. Letters, numbers and dashes only. Sending the same create again answers with the site already made, so a retry never builds a second one. Left empty, AnyPress makes one.',
-				displayOptions: { show: { resource: ['site'], operation: ['create'] } },
+				displayOptions: { show: { resource: ['site'], operation: ['create'], ...UP_TO_1_1 } },
 			},
 			{
 				displayName: 'Client Email',
@@ -125,7 +292,7 @@ export class AnyPress implements INodeType {
 				default: false,
 				description:
 					'Whether to wait for the site to be built before going on (usually a few minutes). Off, the node answers at once and the AnyPress Trigger tells you when the site is ready.',
-				displayOptions: { show: { resource: ['site'], operation: ['create'] } },
+				displayOptions: { show: { resource: ['site'], operation: ['create'], ...UP_TO_1_1 } },
 			},
 			{
 				displayName: 'Additional Fields',
@@ -133,77 +300,17 @@ export class AnyPress implements INodeType {
 				type: 'collection',
 				placeholder: 'Add Field',
 				default: {},
-				displayOptions: { show: { resource: ['site'], operation: ['create'] } },
-				options: [
-					{
-						displayName: 'Client Role',
-						name: 'role',
-						type: 'options',
-						options: [
-							{ name: 'Administrator', value: 'administrator' },
-							{ name: 'Author', value: 'author' },
-							{ name: 'Contributor', value: 'contributor' },
-							{ name: 'Editor', value: 'editor' },
-						],
-						default: 'administrator',
-						description: "The client's WordPress role",
-					},
-					{
-						displayName: 'Client Username',
-						name: 'username',
-						type: 'string',
-						default: '',
-						description: "The client's WordPress username. The email is used when this is empty.",
-					},
-					{
-						displayName: 'Custom Domain',
-						name: 'customDomainName',
-						type: 'string',
-						default: '',
-						placeholder: 'e.g. roseandfern.com',
-						description: "The client's own domain, if they have one. It can be added later instead.",
-					},
-					{
-						displayName: 'Notify the Owner',
-						name: 'notifyOwner',
-						type: 'boolean',
-						default: false,
-						description: 'Whether to email your client when the site is ready, with a link to set their password. Leave it off to tell them yourself.',
-					},
-					{
-						displayName: 'Size',
-						name: 'size',
-						type: 'options',
-						options: [
-							{ name: 'Small', value: 'small' },
-							{ name: 'Medium', value: 'medium' },
-							{ name: 'Large', value: 'large' },
-						],
-						default: 'small',
-					},
-					{
-						displayName: 'Starting Site Group',
-						name: 'groupName',
-						type: 'string',
-						default: '',
-						description: 'Which of your starting sites to copy, by its group name. Empty uses your current one.',
-					},
-					{
-						displayName: 'Version ID',
-						name: 'versionId',
-						type: 'string',
-						default: '',
-						description: 'The storefront version to build on. Empty uses the production version.',
-					},
-					{
-						displayName: 'Wait Timeout (Minutes)',
-						name: 'waitMinutes',
-						type: 'number',
-						typeOptions: { minValue: 1, maxValue: 60 },
-						default: 15,
-						description: 'How long Wait Until Ready waits before giving up',
-					},
-				],
+				displayOptions: { show: { resource: ['site'], operation: ['create'], ...UP_TO_1_1 } },
+				options: CREATE_FIELDS,
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: { show: { resource: ['site'], operation: ['create'], ...FROM_1_2 } },
+				options: CREATE_FIELDS_1_2,
 			},
 
 			// Get, suspend, resume, delete
@@ -243,7 +350,34 @@ export class AnyPress implements INodeType {
 				type: 'boolean',
 				default: true,
 				description: 'Whether to take a full backup before the site goes offline',
-				displayOptions: { show: { resource: ['site'], operation: ['suspend'] } },
+				displayOptions: { show: { resource: ['site'], operation: ['suspend'], ...UP_TO_1_1 } },
+			},
+			{
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { resource: ['site'], operation: ['get', 'resume', 'delete'], ...FROM_1_2 } },
+				options: [{ ...storefrontOption }],
+			},
+			{
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { resource: ['site'], operation: ['suspend'], ...FROM_1_2 } },
+				options: [
+					{
+						displayName: 'Back Up First',
+						name: 'takeBackup',
+						type: 'boolean',
+						default: true,
+						description: 'Whether to take a full backup before the site goes offline. It is on unless set off here.',
+					},
+					{ ...storefrontOption },
+				],
 			},
 			{
 				displayName: 'Simplify',
@@ -269,7 +403,7 @@ export class AnyPress implements INodeType {
 		for (let i = 0; i < items.length; i++) {
 			try {
 				const operation = this.getNodeParameter('operation', i) as string;
-				const storefront = storefrontQuery(this.getNodeParameter('storefront', i, '') as string);
+				const storefront = storefrontQuery(optional.call(this, 'storefront', i, '') as string);
 				let result: IDataObject;
 
 				if (operation === 'create') {
@@ -300,7 +434,7 @@ export class AnyPress implements INodeType {
 						}
 						result = withUrl(tenant);
 					} else if (operation === 'suspend') {
-						const takeBackup = this.getNodeParameter('takeBackup', i) as boolean;
+						const takeBackup = optional.call(this, 'takeBackup', i, true) as boolean;
 						result = (await anyPressApiRequest.call(
 							this,
 							'POST',
@@ -348,6 +482,16 @@ export class AnyPress implements INodeType {
 	}
 }
 
+/**
+ * Reads an optional field. Node 1 and 1.1 have it at the top level; from 1.2 it is in
+ * 'Additional Fields' on Create and in 'Options' on the other operations.
+ */
+function optional(this: IExecuteFunctions, name: string, i: number, fallback: unknown): unknown {
+	if (this.getNode().typeVersion < 1.2) return this.getNodeParameter(name, i, fallback);
+	const collection = this.getNodeParameter('operation', i) === 'create' ? 'additionalFields' : 'options';
+	return this.getNodeParameter(`${collection}.${name}`, i, fallback);
+}
+
 async function getSite(
 	this: IExecuteFunctions,
 	ref: IDataObject,
@@ -366,7 +510,7 @@ async function getSite(
 
 async function createSite(this: IExecuteFunctions, i: number, storefront: IDataObject): Promise<IDataObject> {
 	const email = (this.getNodeParameter('email', i, '') as string).trim();
-	const externalId = (this.getNodeParameter('externalId', i, '') as string).trim();
+	const externalId = (optional.call(this, 'externalId', i, '') as string).trim();
 	const extra = this.getNodeParameter('additionalFields', i, {}) as {
 		role?: string;
 		username?: string;
@@ -411,7 +555,7 @@ async function createSite(this: IExecuteFunctions, i: number, storefront: IDataO
 		body,
 		{ itemIndex: i },
 	)) as IDataObject;
-	if (!this.getNodeParameter('waitUntilReady', i, false)) return created;
+	if (!optional.call(this, 'waitUntilReady', i, false)) return created;
 
 	const deadline = Date.now() + (extra.waitMinutes ?? 15) * 60_000;
 	const ref = { ...storefront, tenantId: created.id as string };

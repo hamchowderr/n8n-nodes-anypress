@@ -233,3 +233,70 @@ describe('item handling', () => {
 		await expect(call).rejects.toThrow('[item 1]');
 	});
 });
+
+describe('Version 1.2: optional fields in collections', () => {
+	/** Version 1.2 has no top-level storefront, reference, wait or backup fields; n8n reads collection fields by path. */
+	function run12(params: IDataObject, http: ReturnType<typeof httpMock>) {
+		const values: IDataObject = {
+			resource: 'site',
+			operation: 'create',
+			name: 'Rose and Fern',
+			email: 'nathan@example.com',
+			additionalFields: {},
+			options: {},
+			findBy: 'externalId',
+			ref: 'order-1',
+			simplify: false,
+			...params,
+		};
+		const ctx = {
+			getInputData: () => [{ json: {} }],
+			getNodeParameter: (name: string, _i: number, fallback?: unknown) => {
+				const [head, child] = name.split('.');
+				const value = values[head];
+				if (child === undefined) return value === undefined ? fallback : value;
+				const nested = (value as IDataObject | undefined)?.[child];
+				return nested === undefined ? fallback : nested;
+			},
+			getNode: () => ({ ...node, typeVersion: 1.2 }),
+			getCredentials: async () => credentials,
+			continueOnFail: () => false,
+			helpers: { httpRequestWithAuthentication: http },
+		} as unknown as IExecuteFunctions;
+		return new AnyPress().execute.call(ctx);
+	}
+
+	it('Create reads storefront, reference and wait from Additional Fields', async () => {
+		const site = { tenantId: 't1', id: 't1', statusCode: 1, domains: ['rose.anypress.site'] };
+		const http = httpMock(reply(200, { id: 't1' }), reply(200, [site]));
+		await run12({ additionalFields: { storefront: 'p1', externalId: ' order-1 ', waitUntilReady: true } }, http);
+		expect(sent(http)).toMatchObject({ method: 'POST', qs: { productId: 'p1' } });
+		expect(sent(http).body).toMatchObject({ externalId: 'order-1' });
+		expect(sent(http, 1)).toMatchObject({ method: 'GET', qs: { productId: 'p1', tenantId: 't1' } });
+	});
+
+	it('Create with nothing added answers at once with no storefront or reference', async () => {
+		const http = httpMock(reply(200, { id: 't1' }));
+		await run12({}, http);
+		expect(http).toHaveBeenCalledTimes(1);
+		expect(sent(http).qs).toEqual({});
+		expect(sent(http).body).not.toHaveProperty('externalId');
+	});
+
+	it('Suspend backs up first unless Options turns it off', async () => {
+		const on = httpMock(reply(200, { id: 't1' }));
+		await run12({ operation: 'suspend' }, on);
+		expect(sent(on).body).toEqual({ takeBackup: true });
+
+		const off = httpMock(reply(200, { id: 't1' }));
+		await run12({ operation: 'suspend', options: { takeBackup: false, storefront: 'p1' } }, off);
+		expect(sent(off).body).toEqual({ takeBackup: false });
+		expect(sent(off).qs).toMatchObject({ productId: 'p1' });
+	});
+
+	it('Get reads the storefront from Options', async () => {
+		const http = httpMock(reply(200, [{ id: 't1' }]));
+		await run12({ operation: 'get', options: { storefront: 'p1' } }, http);
+		expect(sent(http).qs).toEqual({ productId: 'p1', externalId: 'order-1' });
+	});
+});

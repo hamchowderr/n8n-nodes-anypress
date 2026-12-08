@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-12-08)
+
+Changes from n8n's review. Workflows made with earlier versions keep working: their nodes stay on the old versions and keep their fields where they were.
+
+- AnyPress node version 1.2: the optional fields moved into collections. On Create, **Storefront**, **Your Reference** and **Wait Until Ready** are under Additional Fields. On Get, Suspend, Resume and Delete, **Storefront** (and **Back Up First** on Suspend, still on unless turned off) is under Options.
+- AnyPress Trigger version 1.1: **Storefront** is under Options.
+- The trigger no longer shows a notice about https addresses; the README explains it.
+
 ## 0.2.1 (2026-12-05)
 
 - New icon: the AnyPress A in white on the AnyPress colour tile, the same in light and dark mode.
