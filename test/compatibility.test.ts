@@ -18,11 +18,39 @@ import {
  * conditions, with the same type and default, and every option value it offered.
  * New parameters and new option values are allowed.
  */
+/**
+ * 0.1.1 workflows run as node version 1. A later version may hide a parameter with an
+ * '@version' condition, so compare the conditions without it, and only among parameters
+ * that version 1 still shows.
+ */
+function withoutVersion(show: unknown): unknown {
+	if (!show || typeof show !== 'object') return show;
+	const rest = { ...(show as Record<string, unknown>) };
+	delete rest['@version'];
+	return Object.keys(rest).length ? rest : undefined;
+}
+
+function shownAtVersion1(show: unknown): boolean {
+	const conditions = (show as Record<string, unknown> | undefined)?.['@version'];
+	if (!Array.isArray(conditions)) return true;
+	return conditions.some((c) => {
+		if (typeof c === 'number') return c === 1;
+		const cnd = (c as { _cnd?: Record<string, number> })._cnd ?? {};
+		if ('lte' in cnd) return 1 <= cnd.lte;
+		if ('gte' in cnd) return 1 >= cnd.gte;
+		if ('eq' in cnd) return cnd.eq === 1;
+		return false;
+	});
+}
+
 function expectCompatible(old: ParameterSurface[], current: ParameterSurface[], path: string) {
 	for (const before of old) {
 		const key = `${path}${before.name}`;
 		const match = current.find(
-			(p) => p.name === before.name && JSON.stringify(p.show) === JSON.stringify(before.show),
+			(p) =>
+				p.name === before.name &&
+				shownAtVersion1(p.show) &&
+				JSON.stringify(withoutVersion(p.show)) === JSON.stringify(withoutVersion(before.show)),
 		);
 		expect(match, `${key} (shown for ${JSON.stringify(before.show)}) is missing`).toBeDefined();
 		if (!match) continue;

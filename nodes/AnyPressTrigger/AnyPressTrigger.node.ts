@@ -10,7 +10,7 @@ import {
 	type IWebhookResponseData,
 	type JsonObject,
 } from 'n8n-workflow';
-import { storefrontProperty } from '../AnyPress/shared/descriptions';
+import { storefrontOption, storefrontProperty } from '../AnyPress/shared/descriptions';
 import { getStorefronts } from '../AnyPress/shared/loadOptions';
 import { anyPressApiRequest, httpCodeOf, storefrontQuery } from '../AnyPress/shared/transport';
 import { eventToItem, SITE_EVENTS, verifySignature } from '../AnyPress/shared/webhooks';
@@ -26,7 +26,8 @@ export class AnyPressTrigger implements INodeType {
 		name: 'anyPressTrigger',
 		icon: { light: 'file:../../icons/anypress.svg', dark: 'file:../../icons/anypress.dark.svg' },
 		group: ['trigger'],
-		version: 1,
+		version: [1, 1.1],
+		defaultVersion: 1.1,
 		subtitle: '={{$parameter["events"].join(", ")}}',
 		description: 'Starts the workflow when an AnyPress site is ready, fails, is suspended and more',
 		defaults: {
@@ -44,14 +45,8 @@ export class AnyPressTrigger implements INodeType {
 			},
 		],
 		properties: [
-			{
-				displayName:
-					'AnyPress only sends to https addresses on the public internet, so n8n must be reachable from outside to use this trigger',
-				name: 'notice',
-				type: 'notice',
-				default: '',
-			},
-			storefrontProperty,
+			// Version 1 keeps the storefront at the top level; 1.1 moved it into Options.
+			{ ...storefrontProperty, displayOptions: { show: { '@version': [1] } } },
 			{
 				displayName: 'Events',
 				name: 'events',
@@ -59,7 +54,17 @@ export class AnyPressTrigger implements INodeType {
 				required: true,
 				options: SITE_EVENTS,
 				default: ['tenant.ready'],
-				description: 'Which site events start the workflow',
+				description:
+					'Which site events start the workflow. AnyPress sends only to https addresses on the public internet (see the README).',
+			},
+			{
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { '@version': [{ _cnd: { gte: 1.1 } }] } },
+				options: [{ ...storefrontOption }],
 			},
 		],
 	};
@@ -73,7 +78,7 @@ export class AnyPressTrigger implements INodeType {
 			async checkExists(this: IHookFunctions): Promise<boolean> {
 				const data = this.getWorkflowStaticData('node') as StaticData;
 				if (!data.webhookId) return false;
-				const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
+				const storefront = storefrontQuery(storefrontOf(this));
 				let endpoint: IDataObject | undefined;
 				try {
 					endpoint = (await anyPressApiRequest.call(
@@ -95,7 +100,7 @@ export class AnyPressTrigger implements INodeType {
 			},
 
 			async create(this: IHookFunctions): Promise<boolean> {
-				const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
+				const storefront = storefrontQuery(storefrontOf(this));
 				const eventTypes = this.getNodeParameter('events', []) as string[];
 				try {
 					const endpoint = (await anyPressApiRequest.call(this, 'POST', '/v1/webhooks', storefront, {
@@ -120,7 +125,7 @@ export class AnyPressTrigger implements INodeType {
 			async delete(this: IHookFunctions): Promise<boolean> {
 				const data = this.getWorkflowStaticData('node') as StaticData;
 				if (data.webhookId) {
-					const storefront = storefrontQuery(this.getNodeParameter('storefront', '') as string);
+					const storefront = storefrontQuery(storefrontOf(this));
 					await removeEndpoint(this, data.webhookId, storefront);
 				}
 				delete data.webhookId;
@@ -156,6 +161,12 @@ export class AnyPressTrigger implements INodeType {
 			],
 		};
 	}
+}
+
+/** The storefront picked on the node: top level in version 1, in Options from 1.1. */
+function storefrontOf(hook: IHookFunctions): string {
+	const name = hook.getNode().typeVersion < 1.1 ? 'storefront' : 'options.storefront';
+	return hook.getNodeParameter(name, '') as string;
 }
 
 /** Whether a registered endpoint still points at this node, for the events it now listens to. */

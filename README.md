@@ -91,7 +91,7 @@ Stripe Trigger ──► AnyPress: Create ──► Send Email
 - **⏳ Wait or listen.** Turn on **Wait Until Ready** to get the finished site and its `url` in the same step, or let the trigger start the next workflow when the build is done.
 - **🔐 Signed webhooks.** The trigger checks AnyPress's signature on every request and refuses anything unsigned.
 - **🧹 Cleans up after itself.** Turning a trigger workflow off removes its webhook, so nothing keeps sending to a dead address.
-- **🏪 Partner keys.** One reseller key covers every storefront in the account: pick the storefront on each node.
+- **🏪 Partner keys.** One reseller key covers every storefront in the account: pick the storefront on each node, under **Additional Fields** on Create and **Options** everywhere else.
 - **🤖 Ready for AI agents.** Use the node as a tool under n8n's AI Agent. Simplify keeps its answers short.
 - **📦 No runtime dependencies.** Installable on n8n Cloud.
 
@@ -143,7 +143,7 @@ Add an **AnyPress API** credential:
 | API Secret | The secret shown once when the key was made |
 | API Address | Leave it as `https://api.anypress.io` |
 
-A storefront's own key works on that storefront. A partner key works on every storefront in a reseller account: pick the storefront on each node.
+A storefront's own key works on that storefront. A partner key works on every storefront in a reseller account: pick the storefront on each node, under **Additional Fields** on Create and **Options** on the other operations and the trigger.
 
 ---
 
@@ -151,9 +151,9 @@ A storefront's own key works on that storefront. A partner key works on every st
 
 | Operation | What it does |
 |---|---|
-| Create | Builds a site from your starting site. **Your Reference** (an order or deal number, say) makes a repeat create answer with the site already made, so a retried workflow never builds two. Turn on **Wait Until Ready** to wait for the build, or use the trigger |
+| Create | Builds a site from your starting site. Under **Additional Fields**, **Your Reference** (an order or deal number, say) makes a repeat create answer with the site already made, so a retried workflow never builds two. Turn on **Wait Until Ready**, also under Additional Fields, to wait for the build, or use the trigger |
 | Get | The site, its status and its address, by your reference or its site ID |
-| Suspend | Takes the site offline, backing it up first |
+| Suspend | Takes the site offline, backing it up first (turn off **Back Up First** under Options to skip the backup) |
 | Resume | Brings it back online |
 | Delete | Deletes it. Its backups are kept, so it can be restored |
 

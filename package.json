@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-anypress",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "n8n nodes for AnyPress: create, get, suspend, resume and delete WordPress sites, and start a workflow when a site is ready",
 	"license": "MIT",
 	"homepage": "https://anypress.io/automate",

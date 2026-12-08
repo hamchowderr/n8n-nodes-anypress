@@ -187,3 +187,18 @@ describe('eventToItem', () => {
 		).toEqual({ event: 'tenant.failed', eventId: null, timestamp: 't', action: 'create', id: 't1', url: null });
 	});
 });
+
+describe('Version 1.1: storefront in Options', () => {
+	it('registers the endpoint on the storefront picked in Options', async () => {
+		const http = httpMock(reply(201, { id: 'w1', secret: SECRET }));
+		const ctx = hook(http, {}, { options: { storefront: 'p1' } });
+		const v11 = {
+			...ctx,
+			getNode: () => ({ ...node, typeVersion: 1.1 }),
+			getNodeParameter: (name: string, fallback?: unknown) =>
+				name === 'options.storefront' ? 'p1' : ctx.getNodeParameter(name, fallback),
+		} as unknown as IHookFunctions;
+		expect(await hooks.create.call(v11)).toBe(true);
+		expect(call(http)).toMatchObject({ method: 'POST', qs: { productId: 'p1' } });
+	});
+});
