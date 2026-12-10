@@ -4,7 +4,7 @@
 
 ## What this is
 
-- n8n community nodes for AnyPress, the WordPress-sites-as-a-service platform (api.anypress.io). Package `n8n-nodes-anypress`, repo `hamchowderr/n8n-nodes-anypress`, MIT.
+- n8n community nodes for AnyPress, the WordPress-sites-as-a-service platform (api.anypress.io). Package `n8n-nodes-anypress`, repo `otaku-solutions/n8n-nodes-anypress`, MIT.
 - Moved here from `hamchowderr/waas-provisioning-api` (`integrations/n8n`), where 0.1.1 was built and published to npm on 2026-10-24. 0.1.1 users must keep working: see `.claude/rules/compatibility.md`.
 - Shape: one action node (`nodes/AnyPress`, programmatic: Create can wait for the build), one webhook trigger (`nodes/AnyPressTrigger`, registers its own endpoint), one credential (`credentials/AnyPressApi.credentials.ts`, key + secret over Basic auth).
 - Target: verified community node, installable on n8n Cloud.

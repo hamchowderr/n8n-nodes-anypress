@@ -19,7 +19,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/hamchowderr/n8n-nodes-anypress.git"
+		"url": "git+https://github.com/otaku-solutions/n8n-nodes-anypress.git"
 	},
 	"scripts": {
 		"build": "n8n-node build",
@@ -58,6 +58,6 @@
 		"n8n-workflow": "*"
 	},
 	"bugs": {
-		"url": "https://github.com/hamchowderr/n8n-nodes-anypress/issues"
+		"url": "https://github.com/otaku-solutions/n8n-nodes-anypress/issues"
 	}
 }
